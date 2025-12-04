@@ -1,5 +1,5 @@
 use crate::ast::{Ast, Dynamic, Int, varop};
-use crate::ast::{Bool, IntoAst};
+use crate::ast::{Bool, IntoAst, Array};
 use crate::{Context, Sort, Symbol};
 use std::ffi::CString;
 use z3_sys::*;
@@ -122,6 +122,34 @@ impl Seq {
             Bool::wrap(
                 &self.ctx,
                 Z3_mk_seq_contains(self.ctx.z3_ctx.0, self.z3_ast, containee.z3_ast).unwrap(),
+            )
+        }
+    }
+
+    /// Map function (an expression of sort (Array S T)) on sequence s of sort (Seq S)
+    pub fn map(&self, f: &Array) -> Self {
+        let s = self.into_ast(self);
+        unsafe {
+            Self::wrap(
+                &self.ctx,
+                Z3_mk_seq_map(self.ctx.z3_ctx.0, f.z3_ast, s.z3_ast).unwrap(),
+            )
+        }
+    }
+
+    /// Fold function (an expression of sort (Array T S T)) on initial value b of sort T and sequence s of sort (Seq S)
+    pub fn fold_left(&self, f: &Array, initial: &Dynamic) -> Dynamic {
+        let s = self.into_ast(self);
+        unsafe {
+            Dynamic::wrap(
+                &self.ctx,
+                Z3_mk_seq_foldl(
+                    self.ctx.z3_ctx.0,
+                    f.z3_ast,
+                    initial.get_z3_ast(),
+                    s.z3_ast,
+                )
+                .unwrap(),
             )
         }
     }
